@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geekdle — Hunter x Hunter</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo-geekdle.jpg" />
+  <link rel="apple-touch-icon" href="assets/logo-geekdle.jpg" />
+  <meta name="description" content="Geekdle — Adivinhe o personagem do dia comparando atributos, origens, poderes e arco de estreia!" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Estilos customizados -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen text-slate-900">
+  <div class="ambient-bg" aria-hidden="true">
+    <img id="ambient-bg-img" class="ambient-bg-img" src="assets/backgrounds/hxh.jpg" alt="" />
+  </div>
+  <div class="ambient-overlay" aria-hidden="true"></div>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-900/10 bg-white/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <div class="brand-badge flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-black p-0">
+          <img src="assets/logo-geekdle.jpg" alt="Geekdle" class="h-full w-full object-cover" />
+        </div>
+        <div>
+          <h1 class="font-display text-xl font-extrabold tracking-tight text-slate-900 leading-none">
+            GEEKDLE
+          </h1>
+          <p class="text-xs font-medium text-slate-500 leading-tight mt-0.5">Desafio Diário Geek</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div
+          class="streak-pill flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm"
+          title="Sequência atual de vitórias no modo diário"
+        >
+          <span>🔥</span>
+          <span class="font-mono-num" id="header-streak">0</span>
+          <span>streak</span>
+        </div>
+
+        <button
+          id="open-stats-btn"
+          type="button"
+          class="tactile-icon-btn flex h-9 w-9 items-center justify-center rounded-xl transition"
+          title="Estatísticas"
+          aria-label="Abrir estatísticas"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <button
+          id="open-help-btn"
+          type="button"
+          class="tactile-icon-btn flex h-9 w-9 items-center justify-center rounded-xl transition"
+          title="Como jogar"
+          aria-label="Como jogar"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M9.2 9.2a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.5-2.6 2.5M12 16.8h.01" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 mx-auto max-w-5xl px-4 pb-16 pt-4">
+    <!-- Seletor de Anime -->
+    <section aria-label="Seletor de anime" class="mb-6 flex flex-wrap items-center justify-center gap-2.5" id="anime-selector"></section>
+
+    <!-- Hero / Painel Principal -->
+    <section class="hero-card relative z-30 mx-auto max-w-xl rounded-3xl px-5 py-6 sm:px-8 sm:py-7">
+      <div class="text-center">
+        <h2 id="anime-tagline" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+          Descubra o Hunter (ou inimigo) secreto do dia
+        </h2>
+        <p id="anime-subtitle" class="mt-1.5 text-xs sm:text-sm font-medium text-slate-500">
+          Cada palpite revela pistas sobre gênero, tipo de Nen, origem e arco de estreia.
+        </p>
+
+        <!-- Seletor de Modo -->
+        <div class="mode-track mx-auto mt-5 flex max-w-sm gap-1 rounded-full p-1">
+          <button id="mode-daily-btn" type="button">Personagem do Dia</button>
+          <button id="mode-infinite-btn" type="button">Modo Infinito</button>
+        </div>
+
+        <!-- Barra de status (Cronômetro + Tentativas) -->
+        <div class="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 text-xs">
+          <div class="countdown-pill flex items-center gap-1.5 rounded-full px-3.5 py-1">
+            <svg class="countdown-icon h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="font-semibold">Próximo diário:</span>
+            <span id="countdown-display" class="font-mono-num font-bold text-slate-900">--:--:--</span>
+          </div>
+          <div class="flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1 text-slate-800">
+            <svg class="h-3.5 w-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="6" width="18" height="12" rx="3" />
+              <path d="M8 12h2M9 11v2M15 11.5h.01M17 12.5h.01" stroke-linecap="round" />
+            </svg>
+            <span id="attempts-badge" class="font-mono-num font-bold text-slate-900">0 tentativas</span>
+          </div>
+        </div>
+
+        <!-- Controles extras do Modo Infinito -->
+        <div id="infinite-controls" class="mt-3.5 hidden flex items-center justify-center gap-2">
+          <button
+            id="new-infinite-btn"
+            type="button"
+            class="btn-secondary rounded-full px-3.5 py-1.5 text-xs font-bold transition"
+          >
+            ↻ Novo Personagem
+          </button>
+          <button
+            id="give-up-btn"
+            type="button"
+            class="rounded-full border-[1.5px] border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:border-red-500 hover:text-red-600 transition disabled:opacity-40"
+          >
+            Revelar Resposta
+          </button>
+        </div>
+      </div>
+
+      <!-- Campo de Busca + Autocomplete -->
+      <div id="search-section" class="relative mt-5">
+        <label for="character-search" class="sr-only">Digite o nome do personagem</label>
+        <div class="relative flex items-center">
+          <svg
+            class="pointer-events-none absolute left-4 h-4 w-4 text-slate-600"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" stroke-linecap="round" />
+          </svg>
+          <input
+            id="character-search"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Digite o nome de um personagem (ex: Gon, Killua, Hisoka)..."
+            class="themed-input w-full rounded-2xl py-3.5 pl-11 pr-11 text-sm font-medium placeholder-slate-500 outline-none transition"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            class="hidden absolute right-3 rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition"
+            aria-label="Limpar busca"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Lista de Autocomplete -->
+        <div
+          id="autocomplete-dropdown"
+          role="listbox"
+          class="autocomplete-list absolute left-0 right-0 top-full z-40 mt-2 hidden space-y-1 rounded-2xl p-2"
+        ></div>
+      </div>
+
+      <!-- Card inline pós-vitória / revelação -->
+      <div
+        id="inline-result-card"
+        class="result-banner mt-5 hidden rounded-2xl p-4"
+      >
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div id="inline-result-avatar" class="avatar-box h-16 w-16 text-lg"></div>
+          <div class="flex-1 text-center sm:text-left">
+            <h3 id="inline-result-title" class="font-display text-lg font-extrabold text-slate-900"></h3>
+            <p id="inline-result-sub" class="text-xs font-semibold text-slate-700 mt-0.5"></p>
+          </div>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button
+              id="inline-share-btn"
+              type="button"
+              class="btn-primary rounded-xl px-4 py-2 text-xs font-bold transition"
+            >
+              Compartilhar Resultado
+            </button>
+            <button
+              id="inline-next-btn"
+              type="button"
+              class="btn-secondary rounded-xl px-4 py-2 text-xs font-bold transition"
+            >
+              Jogar Modo Infinito
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Legenda de Cores -->
+    <section class="relative z-10 mt-6 flex justify-center">
+      <div class="frosted-strip inline-flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2 rounded-2xl px-4 py-2 text-xs font-semibold text-slate-800 shadow-sm">
+        <span class="flex items-center gap-1.5">
+          <span class="legend-box bg-[#15803d]">✓</span> Acerto exato
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="legend-box bg-[#d97706]">−</span> Acerto parcial
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="legend-box bg-[#dc2626]">✕</span> Erro
+        </span>
+        <span class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-slate-700">
+          <span class="accent-text font-bold">↑</span> Arco posterior
+        </span>
+        <span class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-slate-700">
+          <span class="font-bold text-amber-600">↓</span> Arco anterior
+        </span>
+      </div>
+    </section>
+
+    <!-- Tabela de Tentativas -->
+    <section class="relative z-10 mt-5" aria-label="Tentativas realizadas">
+      <div class="board-scroll">
+        <div id="board-header"></div>
+        <div id="guesses-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Vitória -->
+  <div
+    id="victory-modal"
+    class="modal-backdrop fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="victory-modal-heading"
+  >
+    <div class="hero-card relative w-full max-w-md rounded-3xl p-6 text-center">
+      <button
+        id="close-victory-btn"
+        type="button"
+        class="absolute right-4 top-4 rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+        aria-label="Fechar"
+      >
+        ✕
+      </button>
+
+      <div id="victory-badge" class="accent-badge mx-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold">
+        🎉 PARABÉNS, HUNTER!
+      </div>
+
+      <div id="victory-avatar" class="avatar-box mx-auto mt-4 h-24 w-24 text-2xl shadow-md"></div>
+      <h2 id="victory-modal-heading" class="sr-only">Vitória</h2>
+      <p id="victory-name" class="font-display mt-3 text-2xl font-extrabold text-slate-900"></p>
+      <p id="victory-meta" class="mt-1 text-xs font-semibold text-slate-600"></p>
+
+      <div id="victory-countdown-wrap" class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Próximo personagem do dia em</div>
+        <div id="victory-countdown" class="accent-text font-mono-num mt-0.5 text-xl font-bold">--:--:--</div>
+      </div>
+
+      <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
+        <button
+          id="victory-share-btn"
+          type="button"
+          class="btn-primary flex-1 rounded-2xl px-4 py-3 text-sm font-bold transition"
+        >
+          📋 Compartilhar Resultado
+        </button>
+        <button
+          id="victory-infinite-btn"
+          type="button"
+          class="btn-secondary flex-1 rounded-2xl px-4 py-3 text-sm font-bold transition"
+        >
+          Jogar Modo Infinito
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Como Jogar -->
+  <div
+    id="help-modal"
+    class="modal-backdrop fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="help-modal-heading"
+  >
+    <div class="hero-card relative w-full max-w-md rounded-3xl p-6">
+      <button
+        id="close-help-btn"
+        type="button"
+        class="absolute right-4 top-4 rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+        aria-label="Fechar"
+      >
+        ✕
+      </button>
+      <h2 id="help-modal-heading" class="font-display text-xl font-extrabold text-slate-900">Como Jogar</h2>
+      <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+        Adivinhe o personagem secreto de <strong id="help-anime-name" class="accent-text">Hunter x Hunter</strong>. A cada palpite, os atributos são comparados com o personagem secreto:
+      </p>
+      <ul class="mt-4 space-y-2.5 text-sm text-slate-700">
+        <li class="flex items-start gap-2.5">
+          <span class="legend-box bg-[#15803d] mt-0.5 shrink-0">✓</span>
+          <span><strong>Verde:</strong> Acerto exato no atributo.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="legend-box bg-[#d97706] mt-0.5 shrink-0">−</span>
+          <span><strong>Amarelo:</strong> Acerto parcial em listas (ex: acertou 1 dos tipos de Nen ou afiliações).</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="legend-box bg-[#dc2626] mt-0.5 shrink-0">✕</span>
+          <span><strong>Vermelho:</strong> Nenhuma correspondência.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="mt-0.5 rounded-full border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800">↑↓</span>
+          <span>No <strong>Arco de Estreia</strong>, <strong>↑</strong> indica que o personagem secreto estreou depois, e <strong>↓</strong> indica que estreou antes.</span>
+        </li>
+      </ul>
+      <p class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+        Um novo <strong>Personagem do Dia</strong> é liberado à meia-noite (horário local). Quer continuar jogando? Alterne para o <strong>Modo Infinito</strong>!
+      </p>
+    </div>
+  </div>
+
+  <!-- Modal Estatísticas -->
+  <div
+    id="stats-modal"
+    class="modal-backdrop fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="stats-modal-heading"
+  >
+    <div class="hero-card relative w-full max-w-md rounded-3xl p-6">
+      <button
+        id="close-stats-btn"
+        type="button"
+        class="absolute right-4 top-4 rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+        aria-label="Fechar"
+      >
+        ✕
+      </button>
+      <h2 id="stats-modal-heading" class="font-display text-xl font-extrabold text-slate-900 mb-4">Suas Estatísticas</h2>
+      <div id="stats-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Scripts (ordem modular compatível com HTTP e file://) -->
+  <script defer src="js/data/hxh.js"></script>
+  <script defer src="js/data/aot.js"></script>
+  <script defer src="js/data/jjk.js"></script>
+  <script defer src="js/data/starwars.js"></script>
+  <script defer src="js/data/dragonball.js"></script>
+  <script defer src="js/animes.js"></script>
+  <script defer src="js/images.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
